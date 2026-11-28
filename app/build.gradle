@@ -10,13 +10,26 @@ android {
         applicationId 'com.muhammedcy.readguard'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    signingConfigs {
+        fixed {
+            storeFile file('readguard.jks')
+            storePassword 'readguard123'
+            keyAlias 'readguard'
+            keyPassword 'readguard123'
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
     }
 
