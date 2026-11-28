@@ -3,185 +3,319 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingStart="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="28dp">
+
+        <!-- HEADER -->
+        <TextView
+            android:id="@+id/tvDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.12"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="14dp"
-            android:text="@string/app_name"
+            android:layout_marginBottom="18dp"
+            android:fontFamily="serif"
+            android:text="Reading Guard"
             android:textColor="@color/ink"
-            android:textSize="26sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
-        <!-- BOOK CARD -->
+        <!-- HERO: CURRENT BOOK -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/card"
+            android:background="@drawable/bg_hero"
+            android:elevation="8dp"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="22dp">
 
             <TextView
-                android:id="@+id/tvBookName"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/ink"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvPages"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/muted"
-                android:textSize="15sp" />
-
-            <ProgressBar
-                android:id="@+id/progress"
-                style="@android:style/Widget.Material.ProgressBar.Horizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:progressTint="@color/accent" />
-
-            <TextView
-                android:id="@+id/tvRemaining"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/accent"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvToday"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textColor="@color/ink"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/tvEstimate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="+ Add today's pages" />
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.16"
+                android:text="CURRENTLY READING"
+                android:textColor="@color/white_70"
+                android:textSize="11sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvBookName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="serif"
+                        android:maxLines="2"
+                        android:textColor="#FFFFFF"
+                        android:textSize="23sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/white_85"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvRemaining"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="sans-serif-light"
+                        android:includeFontPadding="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="46sp" />
+
+                    <TextView
+                        android:id="@+id/tvRemainingLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/white_70"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="104dp"
+                    android:layout_height="104dp">
+
+                    <com.muhammedcy.readguard.RingView
+                        android:id="@+id/ringBook"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <TextView
+                        android:id="@+id/tvPct"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="#FFFFFF"
+                        android:textSize="22sp" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- stats chips -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="horizontal">
+
+                <LinearLayout style="@style/Chip">
+                    <TextView android:id="@+id/tvToday" style="@style/ChipValue" />
+                    <TextView style="@style/ChipLabel" android:text="TODAY" />
+                </LinearLayout>
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <LinearLayout style="@style/Chip">
+                    <TextView android:id="@+id/tvAvg" style="@style/ChipValue" />
+                    <TextView style="@style/ChipLabel" android:text="AVG / DAY" />
+                </LinearLayout>
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <LinearLayout style="@style/Chip">
+                    <TextView android:id="@+id/tvDaysLeft" style="@style/ChipValue" />
+                    <TextView style="@style/ChipLabel" android:text="DAYS LEFT" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- actions -->
+            <Button
+                android:id="@+id/btnLog"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/btn_light"
+                android:text="+  Log today's pages"
+                android:textColor="@color/accent_dark" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/btnBooks"
+                    style="@style/PillButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Books" />
+                    android:background="@drawable/btn_ghost"
+                    android:text="My books"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <Space android:layout_width="10dp" android:layout_height="1dp" />
 
                 <Button
                     android:id="@+id/btnHistory"
+                    style="@style/PillButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="History" />
+                    android:background="@drawable/btn_ghost"
+                    android:text="History"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- TIMER CARD -->
+        <!-- TIMER -->
         <LinearLayout
             android:id="@+id/timerCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:background="@drawable/card"
+            android:elevation="2dp"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="22dp">
 
             <TextView
                 android:id="@+id/tvPhase"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:background="@drawable/pill"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.14"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvTimer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:textColor="@color/ink"
-                android:textSize="64sp"
-                android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="236dp"
+                android:layout_height="236dp"
+                android:layout_marginTop="18dp">
+
+                <com.muhammedcy.readguard.RingView
+                    android:id="@+id/ringTimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvTimer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-light"
+                        android:includeFontPadding="false"
+                        android:textColor="@color/ink"
+                        android:textSize="58sp" />
+
+                    <TextView
+                        android:id="@+id/tvTimerSub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvCycles"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:gravity="center"
+                android:lineSpacingExtra="3dp"
                 android:textColor="@color/muted"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/btnStart"
+                style="@style/PillButton"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="12dp"
-                android:textSize="18sp" />
+                android:layout_height="58dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/btn_primary"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
         </LinearLayout>
 
-        <!-- DND CARD -->
+        <!-- DO NOT DISTURB -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="24dp"
+            android:layout_marginTop="18dp"
             android:background="@drawable/card"
+            android:elevation="2dp"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
 
             <Switch
                 android:id="@+id/swDnd"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="Do Not Disturb while reading"
                 android:textColor="@color/ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/tvDnd"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/btnDnd"
+                style="@style/PillButton"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Allow Do Not Disturb access" />
+                android:layout_height="46dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/btn_outline"
+                android:text="Allow Do Not Disturb access"
+                android:textColor="@color/accent"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -18,7 +18,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -30,9 +29,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private BookStore store;
-    private TextView tvBookName, tvPages, tvRemaining, tvToday, tvEstimate;
-    private TextView tvPhase, tvTimer, tvCycles, tvDnd;
-    private ProgressBar progress;
+    private TextView tvBookName, tvPages, tvRemaining, tvRemainingLabel, tvPct, tvToday, tvAvg, tvDaysLeft;
+    private TextView tvPhase, tvTimer, tvTimerSub, tvCycles, tvDnd;
+    private RingView ringBook, ringTimer;
     private Button btnStart, btnDnd;
     private View timerCard;
     private Switch swDnd;
@@ -43,7 +42,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             refreshTimer();
-            ui.postDelayed(this, 500);
+            ui.postDelayed(this, 250);
         }
     };
 
@@ -62,8 +61,18 @@ public class MainActivity extends Activity {
         tvPages = findViewById(R.id.tvPages);
         tvRemaining = findViewById(R.id.tvRemaining);
         tvToday = findViewById(R.id.tvToday);
-        tvEstimate = findViewById(R.id.tvEstimate);
-        progress = findViewById(R.id.progress);
+        tvRemainingLabel = findViewById(R.id.tvRemainingLabel);
+        tvPct = findViewById(R.id.tvPct);
+        tvAvg = findViewById(R.id.tvAvg);
+        tvDaysLeft = findViewById(R.id.tvDaysLeft);
+        tvTimerSub = findViewById(R.id.tvTimerSub);
+        ringBook = findViewById(R.id.ringBook);
+        ringTimer = findViewById(R.id.ringTimer);
+        ringBook.setStrokeDp(9);
+        ringBook.setColors(getColor(R.color.white_15), 0xFFFFFFFF);
+        ringTimer.setStrokeDp(12);
+        ((TextView) findViewById(R.id.tvDate)).setText(
+                new java.text.SimpleDateFormat("EEEE, d MMMM", Locale.US).format(new java.util.Date()).toUpperCase(Locale.US));
         tvPhase = findViewById(R.id.tvPhase);
         tvTimer = findViewById(R.id.tvTimer);
         tvCycles = findViewById(R.id.tvCycles);
@@ -114,34 +123,42 @@ public class MainActivity extends Activity {
     private void refreshBook() {
         BookStore.Book b = store.current();
         if (b == null) {
-            tvBookName.setText("No book yet");
-            tvPages.setText("Tap \"Books\" to add the book you are reading.");
-            progress.setMax(1);
-            progress.setProgress(0);
-            tvRemaining.setText("");
-            tvToday.setText("");
-            tvEstimate.setText("");
+            tvBookName.setText("Add your first book");
+            tvPages.setText("Tap \"My books\" to begin");
+            tvRemaining.setText("—");
+            tvRemainingLabel.setText("pages left");
+            ringBook.setProgress(0);
+            tvPct.setText("0%");
+            tvToday.setText("0");
+            tvAvg.setText("—");
+            tvDaysLeft.setText("—");
             return;
         }
         int read = b.read();
         int rem = b.remaining();
+        float frac = b.total > 0 ? Math.min(1f, (float) read / b.total) : 0f;
         tvBookName.setText(b.name);
-        int pct = b.total > 0 ? Math.min(100, read * 100 / b.total) : 0;
-        tvPages.setText("Read " + read + " / " + b.total + " pages  (" + pct + "%)");
-        progress.setMax(Math.max(1, b.total));
-        progress.setProgress(Math.min(read, b.total));
-        tvRemaining.setText(rem == 0 ? "Finished! 🎉" : rem + " pages left");
-        tvToday.setText("Today: " + b.pagesOn(BookStore.today()) + " pages");
+        tvPages.setText("Page " + read + " of " + b.total);
+        ringBook.setProgress(frac);
+        tvPct.setText(Math.round(frac * 100) + "%");
+        if (rem == 0) {
+            tvRemaining.setText("Done");
+            tvRemainingLabel.setText("Book finished — well done!");
+        } else {
+            tvRemaining.setText(String.valueOf(rem));
+            tvRemainingLabel.setText(rem == 1 ? "page left" : "pages left");
+        }
+        tvToday.setText(String.valueOf(b.pagesOn(BookStore.today())));
 
         int days = b.activeDays();
         int loggedPages = read - b.startRead;
-        if (days > 0 && loggedPages > 0 && rem > 0) {
+        if (days > 0 && loggedPages > 0) {
             double avg = (double) loggedPages / days;
-            int daysLeft = (int) Math.ceil(rem / avg);
-            tvEstimate.setText(String.format(Locale.US,
-                    "Average %.0f pages/day · about %d more day%s", avg, daysLeft, daysLeft == 1 ? "" : "s"));
+            tvAvg.setText(String.format(Locale.US, "%.0f", avg));
+            tvDaysLeft.setText(rem == 0 ? "0" : String.valueOf((int) Math.ceil(rem / avg)));
         } else {
-            tvEstimate.setText("");
+            tvAvg.setText("—");
+            tvDaysLeft.setText("—");
         }
     }
 
@@ -327,30 +344,40 @@ public class MainActivity extends Activity {
         boolean running = TimerService.running;
         if (running) {
             long left = Math.max(0, TimerService.phaseEnd - SystemClock.elapsedRealtime());
-            if (TimerService.resting) {
-                tvPhase.setText("REST — look far away (1 min)");
-                timerCard.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.rest_bg)));
-            } else {
-                tvPhase.setText("READING");
-                timerCard.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.read_bg)));
-            }
+            boolean rest = TimerService.resting;
+            long len = rest ? TimerService.REST_MS : TimerService.READ_MS;
+            int main = getColor(rest ? R.color.rest : R.color.accent);
+            int soft = getColor(rest ? R.color.rest_soft : R.color.accent_soft);
+            tvPhase.setText(rest ? "REST  ·  LOOK FAR AWAY" : "READING");
+            tvPhase.setTextColor(getColor(rest ? R.color.rest_dark : R.color.accent));
+            tvPhase.setBackgroundTintList(ColorStateList.valueOf(soft));
+            ringTimer.setColors(soft, main);
+            ringTimer.setProgress(1f - (float) left / len);
             tvTimer.setText(formatTime(left));
-            tvCycles.setText("Completed rounds: " + TimerService.cycles
-                    + (TimerService.dndActive ? "\nDo Not Disturb is ON" : ""));
-            btnStart.setText("Stop reading");
+            tvTimerSub.setText(rest ? "until reading resumes" : "until your eye break");
+            int r = TimerService.cycles;
+            tvCycles.setText(r + (r == 1 ? " round" : " rounds") + " completed"
+                    + (TimerService.dndActive ? "   ·   Do Not Disturb on" : ""));
+            btnStart.setText("Stop session");
+            btnStart.setBackgroundResource(R.drawable.btn_stop);
+            wasRunning = true;
         } else {
-            timerCard.setBackgroundTintList(null);
-            tvPhase.setText("Ready");
+            tvPhase.setText("READY");
+            tvPhase.setTextColor(getColor(R.color.muted));
+            tvPhase.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.idle_soft)));
+            ringTimer.setColors(getColor(R.color.idle_soft), getColor(R.color.accent));
+            ringTimer.setProgress(0f);
             tvTimer.setText(formatTime(TimerService.READ_MS));
-            tvCycles.setText("20 min reading → alarm → 1 min rest → alarm");
+            tvTimerSub.setText("minutes of reading");
+            tvCycles.setText("20 min reading  →  alarm  →  1 min rest  →  alarm");
             btnStart.setText("Start reading");
+            btnStart.setBackgroundResource(R.drawable.btn_primary);
             if (wasRunning) {
                 // Session just ended (e.g. from the notification): ask for pages.
                 wasRunning = false;
                 logPagesDialog();
             }
         }
-        if (running) wasRunning = true;
     }
 
     private void toggleSession() {
