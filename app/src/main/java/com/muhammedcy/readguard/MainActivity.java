@@ -19,6 +19,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private Button btnStart, btnDnd;
     private View timerCard;
+    private Switch swDnd;
     private boolean wasRunning = false;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -69,6 +71,15 @@ public class MainActivity extends Activity {
         btnStart = findViewById(R.id.btnStart);
         btnDnd = findViewById(R.id.btnDnd);
         timerCard = findViewById(R.id.timerCard);
+        swDnd = findViewById(R.id.swDnd);
+        swDnd.setChecked(TimerService.useDnd(this));
+        swDnd.setOnCheckedChangeListener((b, on) -> {
+            TimerService.setUseDnd(this, on);
+            if (TimerService.running) {
+                startService(new Intent(this, TimerService.class).setAction(TimerService.ACTION_APPLY_DND));
+            }
+            refreshDnd();
+        });
 
         findViewById(R.id.btnLog).setOnClickListener(v -> logPagesDialog());
         findViewById(R.id.btnBooks).setOnClickListener(v -> booksDialog());
@@ -347,7 +358,7 @@ public class MainActivity extends Activity {
             startService(new Intent(this, TimerService.class).setAction(TimerService.ACTION_STOP));
             return;
         }
-        if (!dndGranted()) {
+        if (TimerService.useDnd(this) && !dndGranted()) {
             new AlertDialog.Builder(this)
                     .setTitle("Do Not Disturb")
                     .setMessage("To silence calls and notifications while you read, allow Do Not Disturb access for Reading Guard.")
@@ -371,7 +382,10 @@ public class MainActivity extends Activity {
     }
 
     private void refreshDnd() {
-        if (dndGranted()) {
+        if (!TimerService.useDnd(this)) {
+            tvDnd.setText("OFF — calls and messages will come through while you read (e.g. at work). The 20/1 min alarms still work.");
+            btnDnd.setVisibility(View.GONE);
+        } else if (dndGranted()) {
             tvDnd.setText("Do Not Disturb: allowed ✔\nIt turns on automatically while you read and turns off when you stop.");
             btnDnd.setVisibility(View.GONE);
         } else {

@@ -33,6 +33,15 @@ public class TimerService extends Service {
 
     public static final String ACTION_START = "com.muhammedcy.readguard.START";
     public static final String ACTION_STOP = "com.muhammedcy.readguard.STOP";
+    public static final String ACTION_APPLY_DND = "com.muhammedcy.readguard.APPLY_DND";
+
+    public static boolean useDnd(Context c) {
+        return c.getSharedPreferences("service", MODE_PRIVATE).getBoolean("useDnd", true);
+    }
+
+    public static void setUseDnd(Context c, boolean on) {
+        c.getSharedPreferences("service", MODE_PRIVATE).edit().putBoolean("useDnd", on).apply();
+    }
 
     public static final long READ_MS = 20L * 60L * 1000L;
     public static final long REST_MS = 60L * 1000L;
@@ -77,6 +86,13 @@ public class TimerService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(action)) {
             stopSession();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_APPLY_DND.equals(action)) {
+            if (running) {
+                if (useDnd(this) && !dndActive) enableDnd();
+                else if (!useDnd(this) && dndActive) restoreDnd();
+            }
             return START_NOT_STICKY;
         }
         if (!running) startSession();
@@ -152,7 +168,7 @@ public class TimerService extends Service {
 
     private void enableDnd() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (!nm.isNotificationPolicyAccessGranted()) {
+        if (!useDnd(this) || !nm.isNotificationPolicyAccessGranted()) {
             dndActive = false;
             return;
         }
