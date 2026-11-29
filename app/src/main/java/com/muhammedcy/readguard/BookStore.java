@@ -53,6 +53,48 @@ public class BookStore {
             if (pages <= 0) log.remove(day);
             else log.put(day, pages);
         }
+
+        /** Page you had reached at the START of this day (= where you stopped before it). */
+        public int stopBefore(String day) {
+            int s = startRead;
+            for (java.util.Map.Entry<String, Integer> e : log.headMap(day, false).entrySet()) s += e.getValue();
+            return s;
+        }
+
+        /** Page you stopped at at the END of this day. */
+        public int stopAt(String day) {
+            return stopBefore(day) + pagesOn(day);
+        }
+
+        /** Highest page you can enter for this day (the next logged day's stop, or the book's end). */
+        public int maxStop(String day) {
+            String nk = log.higherKey(day);
+            int m = nk == null ? Integer.MAX_VALUE : stopAt(nk);
+            return total > 0 ? Math.min(m, total) : m;
+        }
+
+        /**
+         * You tell the app the page you stopped at on this day. Pages read that day =
+         * that page minus where you stopped before. Entering again replaces the old value.
+         * Later days keep their own stop pages. Returns false if the page is impossible.
+         */
+        public boolean setStop(String day, int page) {
+            int prev = stopBefore(day);
+            if (page < prev || page > maxStop(day)) return false;
+            String nk = log.higherKey(day);
+            int nextStop = nk == null ? 0 : stopAt(nk);
+            setDay(day, page - prev);
+            if (nk != null) setDay(nk, nextStop - page);
+            return true;
+        }
+
+        /** Remove a day; the next logged day absorbs its pages so later stop pages stay the same. */
+        public void removeDay(String day) {
+            int p = pagesOn(day);
+            String nk = log.higherKey(day);
+            log.remove(day);
+            if (nk != null) log.put(nk, pagesOn(nk) + p);
+        }
     }
 
     private final SharedPreferences sp;

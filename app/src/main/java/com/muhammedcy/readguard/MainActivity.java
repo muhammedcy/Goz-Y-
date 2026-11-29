@@ -15,6 +15,8 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ScrollView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -258,42 +260,98 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private static String prettyDay(String ymd) {
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(ymd);
+            return new java.text.SimpleDateFormat("EEE d MMM", Locale.US).format(d);
+        } catch (Exception e) {
+            return ymd;
+        }
+    }
+
+    /** Ask for the page you stopped at. Pages read = that page minus where you stopped before. */
+    private void stopPageDialog(final BookStore.Book b, final String day, final Runnable after) {
+        final int prev = b.stopBefore(day);
+        final int max = b.maxStop(day);
+        LinearLayout l = padded();
+
+        TextView last = new TextView(this);
+        last.setTextColor(getColor(R.color.muted));
+        last.setTextSize(13);
+        last.setText(prev > 0 ? "Before this you stopped at page " + prev : "You are starting from page 0");
+        l.addView(last);
+
+        final EditText page = numberField("Page you stopped at");
+        if (b.pagesOn(day) > 0) {
+            page.setText(String.valueOf(b.stopAt(day)));
+            page.setSelection(page.getText().length());
+        }
+        l.addView(page);
+
+        final TextView preview = new TextView(this);
+        preview.setTextSize(15);
+        preview.setPadding(0, dp(8), 0, 0);
+        l.addView(preview);
+
+        page.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b2, int c2) { }
+            public void onTextChanged(CharSequence c, int a, int b2, int c2) { }
+            public void afterTextChanged(android.text.Editable e) {
+                int n = parse(page);
+                if (n < 0) {
+                    preview.setText("");
+                } else if (n < prev) {
+                    preview.setTextColor(getColor(R.color.stop));
+                    preview.setText("Lower than page " + prev + " (where you stopped before)");
+                } else if (n > max) {
+                    preview.setTextColor(getColor(R.color.stop));
+                    preview.setText("Too high (the book has " + b.total + " pages)");
+                } else {
+                    preview.setTextColor(getColor(R.color.accent));
+                    preview.setText("= " + (n - prev) + (n - prev == 1 ? " page" : " pages") + " read this day");
+                }
+            }
+        });
+
+        AlertDialog.Builder db = new AlertDialog.Builder(this)
+                .setTitle(day.equals(BookStore.today()) ? b.name : prettyDay(day))
+                .setView(l)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    int n = parse(page);
+                    if (n < 0) return;
+                    if (!b.setStop(day, n)) {
+                        Toast.makeText(this, n < prev
+                                ? "That is lower than page " + prev
+                                : "That page is too high", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    store.save();
+                    refreshBook();
+                    if (after != null) after.run();
+                })
+                .setNegativeButton("Cancel", null);
+        if (b.pagesOn(day) > 0) {
+            db.setNeutralButton("Delete day", (dialog, which) -> {
+                b.removeDay(day);
+                store.save();
+                refreshBook();
+                if (after != null) after.run();
+            });
+        }
+        db.show();
+    }
+
     private void logPagesDialog() {
-        final BookStore.Book b = store.current();
+        BookStore.Book b = store.current();
         if (b == null) {
             newBookDialog();
             return;
         }
-        LinearLayout l = padded();
-        final EditText pages = numberField("Number");
-        l.addView(pages);
-
-        new AlertDialog.Builder(this)
-                .setTitle(b.name)
-                .setMessage("How many pages did you read? Or type the page you are on now.")
-                .setView(l)
-                .setPositiveButton("Add pages", (dialog, which) -> {
-                    int n = parse(pages);
-                    if (n <= 0) return;
-                    b.add(BookStore.today(), n);
-                    store.save();
-                    refreshBook();
-                })
-                .setNeutralButton("I'm on this page", (dialog, which) -> {
-                    int page = parse(pages);
-                    if (page < 0) return;
-                    int delta = Math.min(page, b.total) - b.read();
-                    if (delta <= 0) {
-                        Toast.makeText(this, "You already passed that page. Edit a day in History.",
-                                Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    b.add(BookStore.today(), delta);
-                    store.save();
-                    refreshBook();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        stopPageDialog(b, BookStore.today(), null);
     }
 
     private void historyDialog() {
@@ -305,37 +363,115 @@ public class MainActivity extends Activity {
         final List<String> days = new ArrayList<>(b.log.descendingKeySet());
         if (days.isEmpty()) {
             new AlertDialog.Builder(this).setTitle("History")
-                    .setMessage("No pages logged yet.").setPositiveButton("OK", null).show();
+                    .setMessage("No pages logged yet. After you read, tap \"Log\" and type the page you stopped at.")
+                    .setPositiveButton("OK", null).show();
             return;
         }
-        String[] items = new String[days.size()];
-        for (int i = 0; i < days.size(); i++) {
-            items[i] = days.get(i) + "   —   " + b.pagesOn(days.get(i)) + " pages";
+        int best = 0, total = 0;
+        for (int v : b.log.values()) { best = Math.max(best, v); total += v; }
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(4), dp(16), dp(8));
+        sv.addView(root);
+
+        // Summary
+        LinearLayout sum = new LinearLayout(this);
+        sum.setOrientation(LinearLayout.HORIZONTAL);
+        String[][] st = {
+                {String.valueOf(days.size()), "days"},
+                {String.format(Locale.US, "%.0f", (double) total / days.size()), "avg / day"},
+                {String.valueOf(best), "best day"}};
+        for (String[] x : st) {
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(android.view.Gravity.CENTER);
+            c.setPadding(0, dp(10), 0, dp(10));
+            c.setBackgroundResource(R.drawable.row_bg);
+            TextView v = new TextView(this);
+            v.setText(x[0]);
+            v.setTextSize(20);
+            v.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            v.setTextColor(getColor(R.color.accent_dark));
+            v.setGravity(android.view.Gravity.CENTER);
+            TextView t = new TextView(this);
+            t.setText(x[1]);
+            t.setTextSize(11);
+            t.setTextColor(getColor(R.color.muted));
+            t.setGravity(android.view.Gravity.CENTER);
+            c.addView(v);
+            c.addView(t);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            sum.addView(c, lp);
         }
+        root.addView(sum);
+
+        TextView hint = new TextView(this);
+        hint.setText("Tap a day to change the page you stopped at");
+        hint.setTextSize(12);
+        hint.setTextColor(getColor(R.color.muted));
+        hint.setPadding(dp(4), dp(10), 0, dp(6));
+        root.addView(hint);
+
+        for (final String day : days) {
+            int pgs = b.pagesOn(day);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            row.setBackgroundResource(R.drawable.row_bg);
+
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            TextView d1 = new TextView(this);
+            d1.setText(day.equals(BookStore.today()) ? "Today" : prettyDay(day));
+            d1.setTextSize(14);
+            d1.setTextColor(getColor(R.color.ink));
+            d1.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            TextView d2 = new TextView(this);
+            d2.setText("stopped at page " + b.stopAt(day));
+            d2.setTextSize(12);
+            d2.setTextColor(getColor(R.color.muted));
+            left.addView(d1);
+            left.addView(d2);
+            row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f));
+
+            LinearLayout bar = new LinearLayout(this);
+            bar.setBackgroundResource(R.drawable.bar_track);
+            View fill = new View(this);
+            fill.setBackgroundResource(R.drawable.bar_fill);
+            bar.addView(fill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, Math.max(0.04f, (float) pgs / best)));
+            bar.addView(new View(this), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - Math.max(0.04f, (float) pgs / best)));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(8), 1f);
+            blp.setMargins(dp(8), 0, dp(10), 0);
+            row.addView(bar, blp);
+
+            TextView plus = new TextView(this);
+            plus.setText("+" + pgs);
+            plus.setTextSize(16);
+            plus.setTextColor(getColor(R.color.accent));
+            plus.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            plus.setMinWidth(dp(44));
+            plus.setGravity(android.view.Gravity.END);
+            row.addView(plus);
+
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.setMargins(0, 0, 0, dp(6));
+            row.setOnClickListener(v -> editDayDialog(b, day));
+            root.addView(row, rlp);
+        }
+
         new AlertDialog.Builder(this)
-                .setTitle("History · " + b.name + " (tap to edit)")
-                .setItems(items, (dialog, which) -> editDayDialog(b, days.get(which)))
-                .setNegativeButton("Close", null)
+                .setTitle(b.name)
+                .setView(sv)
+                .setPositiveButton("Close", null)
                 .show();
     }
 
     private void editDayDialog(final BookStore.Book b, final String day) {
-        LinearLayout l = padded();
-        final EditText pages = numberField("Pages (0 = delete)");
-        pages.setText(String.valueOf(b.pagesOn(day)));
-        l.addView(pages);
-        new AlertDialog.Builder(this)
-                .setTitle(day)
-                .setView(l)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    int n = parse(pages);
-                    if (n < 0) return;
-                    b.setDay(day, n);
-                    store.save();
-                    refreshBook();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        stopPageDialog(b, day, this::historyDialog);
     }
 
     // ---------------- Timer ----------------

@@ -161,7 +161,7 @@
                 android:layout_width="match_parent"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/btn_light"
-                android:text="+  Log today's pages"
+                android:text="+  Log the page I stopped at"
                 android:textColor="@color/accent_dark" />
 
             <LinearLayout
